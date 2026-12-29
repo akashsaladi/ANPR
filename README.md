@@ -116,6 +116,12 @@ kaggle datasets download deepakat002/indian-vehicle-number-plate-yolo-annotation
 python -m anpr.evaluate --archive data/indian-vehicle-number-plate-yolo-annotation.zip --detector models/plate.onnx
 ```
 
+For a queued job, the [collector](tools/collect_run.py) can wait for a specific version, download its outputs into a new directory and run the evaluator. Download the dataset archive first. Set the version number to the one returned by the push.
+
+```sh
+python tools/collect_run.py --kernel OWNER/amaravati-plate-pilot/1 --archive data/indian-vehicle-number-plate-yolo-annotation.zip --dest models/pilot-v1 --wait-minutes 90
+```
+
 The [training script](training/kaggle/train.py) uses YOLO11n, 12 epochs, seed 42 and no flips. It checks label bounds and cross-video duplicates. Videos 1 and 2 contribute 110 training frames with 177 boxes. Video 3 supplies the 50 validation frames used to select a checkpoint. Reserve a separate test set for any deployment claim.
 
 ## Project structure
@@ -124,7 +130,7 @@ The [training script](training/kaggle/train.py) uses YOLO11n, 12 epochs, seed 42
 anpr/              Video inference, evaluation, decoding, calibration and simulation
 legacy/            Original notebook export with Colab-specific paths
 tests/             Offline tests with synthetic inputs
-tools/             Reader download and checksum verification
+tools/             Reader download and Kaggle output collection
 training/kaggle/   Private training job and metadata
 ```
 
