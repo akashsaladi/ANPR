@@ -1,0 +1,17 @@
+{
+  "id": "akashsaladi/amaravati-plate-pilot",
+  "title": "Amaravati Plate Pilot",
+  "code_file": "train.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_tpu": false,
+  "enable_internet": true,
+  "dataset_sources": [
+    "deepakat002/indian-vehicle-number-plate-yolo-annotation"
+  ],
+  "competition_sources": [],
+  "kernel_sources": [],
+  "model_sources": []
+}
