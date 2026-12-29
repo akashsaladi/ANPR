@@ -1,0 +1,6 @@
+numpy
+scipy
+opencv-python
+onnxruntime
+pytest
+PyYAML
