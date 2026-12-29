@@ -514,10 +514,6 @@ class OnnxPlateReader:
     def __init__(self, model_path: str | Path) -> None:
         import onnxruntime as ort
 
-        if not (0.0 < conf_threshold <= 1.0):
-            raise ValueError("conf_threshold must be in (0, 1]")
-        if not (0.0 < nms_iou_threshold <= 1.0):
-            raise ValueError("nms_iou_threshold must be in (0, 1]")
         path = Path(model_path)
         if not path.is_file():
             raise FileNotFoundError(f"reader model not found: {path}")

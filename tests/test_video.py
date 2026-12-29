@@ -14,9 +14,11 @@ from anpr.plates import ALPHABET, INDEX, PAD, SLOTS, decode
 from anpr.video import (
     DETECTOR_OUTPUT_SHAPE,
     READER_HEIGHT,
+    READER_OUTPUT_NAME,
     READER_WIDTH,
     Detection,
     IoUTracker,
+    OnnxPlateReader,
     Track,
     decide_track,
     format_summary,
@@ -424,3 +426,41 @@ def test_fetch_reader_verifies_without_overwriting(tmp_path):
     with pytest.raises(ValueError, match="Refusing to overwrite"):
         mod.fetch_reader(dest=target, url="http://invalid.local/unused", expected_sha256="0" * 64)
     assert target.read_bytes() == original
+
+
+def test_onnx_plate_reader_missing_file_and_mocked_session(tmp_path, monkeypatch):
+    with pytest.raises(FileNotFoundError, match="reader model not found"):
+        OnnxPlateReader(tmp_path / "does_not_exist.onnx")
+
+    class _FakeMeta:
+        def __init__(self, name, shape, typ):
+            self.name = name
+            self.shape = shape
+            self.type = typ
+
+    class _FakeSession:
+        def __init__(self, _path, providers):
+            assert providers == ["CPUExecutionProvider"]
+
+        def get_inputs(self):
+            return [_FakeMeta("input", [None, READER_HEIGHT, READER_WIDTH, 3], "tensor(uint8)")]
+
+        def get_outputs(self):
+            return [_FakeMeta(READER_OUTPUT_NAME, [None, SLOTS, len(ALPHABET)], "tensor(float)")]
+
+        def run(self, names, feeds):
+            assert names == [READER_OUTPUT_NAME]
+            assert feeds["input"].shape == (1, READER_HEIGHT, READER_WIDTH, 3)
+            assert feeds["input"].dtype == np.uint8
+            return [_make_probs("MH12AB1234")[None, ...].astype(np.float32)]
+
+    import onnxruntime as ort
+
+    dummy_model = tmp_path / "mock.onnx"
+    dummy_model.write_bytes(b"mock")
+    monkeypatch.setattr(ort, "InferenceSession", _FakeSession)
+
+    reader = OnnxPlateReader(dummy_model)
+    lp = reader(np.zeros((24, 80, 3), dtype=np.uint8))
+    assert lp.shape == (SLOTS, len(ALPHABET))
+    assert raw_greedy(lp) == "MH12AB1234"
